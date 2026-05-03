@@ -433,7 +433,7 @@ public class FilesUtil {
      * @apiNote Extraction realized via {@link ServiceLoader}
      */
     public static <T> List<T> extractClassesFromJar(Path jarFile, Class<? extends T> targetInterfaceFromServiceLoader) throws IllegalArgumentException, IOException {
-        if (targetInterfaceFromServiceLoader.isInterface())
+        if (!targetInterfaceFromServiceLoader.isInterface())
             throw new IllegalArgumentException("targetInterfaceFromServiceLoader should be interface");
         if (!Files.isReadable(jarFile) || getExtensionWithPoint(jarFile.toString()).isEmpty()) {
             throw new IllegalArgumentException("Should be jar file : " + jarFile);
