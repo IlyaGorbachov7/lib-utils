@@ -1,6 +1,5 @@
 package by.gorbachevid.perse.util;
 
-import lombok.Getter;
 import lombok.NonNull;
 
 import java.io.*;
@@ -10,6 +9,8 @@ import java.nio.file.*;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.*;
 import java.util.function.Supplier;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipException;
@@ -199,20 +200,8 @@ public class FilesUtil {
         return (res.isEmpty()) ? "" : "." + res;
     }
 
-    public static String buildUniqueNameInDirForFile(@NonNull Path destinationDir, @NonNull String startPrefix, @NonNull String fileExtension) {
-        return buildUniqueFileNameInDir(destinationDir, formatPrefixForFile(startPrefix), fileExtension);
-    }
-
-    /**
-     * @param destinationDir        dissertation folder where will be defining unique fileName
-     * @param startPrefix           start prefix file name
-     * @param prefixPartImageWidth  prefix image width, which will be used in prefix fileName
-     * @param prefixPartImageHeight prefix image height, which will be used in prefix fileName
-     * @param fileExtension         extension build fileName
-     * @return return unique name file in destination folder.
-     */
-    public static String buildUniqueNameInDirForImageFile(@NonNull Path destinationDir, @NonNull String startPrefix, int prefixPartImageWidth, int prefixPartImageHeight, @NonNull String fileExtension) {
-        return buildUniqueFileNameInDir(destinationDir, formatPrefixForFileImage(startPrefix, prefixPartImageWidth, prefixPartImageHeight), fileExtension);
+    public static String receiveUniqueFileNameInDir(@NonNull Path destinationDir, @NonNull String startPrefix, @NonNull String fileExtension) {
+        return receiveUniqueFileNameInDir(destinationDir, formatPrefixForFile(startPrefix), fileExtension);
     }
 
     /**
@@ -220,7 +209,7 @@ public class FilesUtil {
      * @param supplierFormatPrefix support format expression
      * @param fileExtension        file extension
      */
-    public static String buildUniqueFileNameInDir(@NonNull Path destinationDir, Supplier<String> supplierFormatPrefix, @NonNull String fileExtension) {
+    public static String receiveUniqueFileNameInDir(@NonNull Path destinationDir, Supplier<String> supplierFormatPrefix, @NonNull String fileExtension) {
         Set<String> foundUniqueFragmentImgFilesInDir = foundUniqueFragmentFilesInDir(destinationDir, supplierFormatPrefix);
         StringBuilder builderImageName = new StringBuilder(supplierFormatPrefix.get());
         foundUniqueFragmentImgFilesInDir.stream()
@@ -242,6 +231,18 @@ public class FilesUtil {
                     // значит файл можно называть значением собранное из префиксов
                 });
         return builderImageName.append(fileExtension).toString();
+    }
+
+    /**
+     * @param destinationDir        dissertation folder where will be defining unique fileName
+     * @param startPrefix           start prefix file name
+     * @param prefixPartImageWidth  prefix image width, which will be used in prefix fileName
+     * @param prefixPartImageHeight prefix image height, which will be used in prefix fileName
+     * @param fileExtension         extension build fileName
+     * @return return unique name file in destination folder.
+     */
+    public static String receiveUniqueFileNameInDirForImage(@NonNull Path destinationDir, @NonNull String startPrefix, int prefixPartImageWidth, int prefixPartImageHeight, @NonNull String fileExtension) {
+        return receiveUniqueFileNameInDir(destinationDir, formatPrefixForFileImage(startPrefix, prefixPartImageWidth, prefixPartImageHeight), fileExtension);
     }
 
     /**
@@ -271,23 +272,56 @@ public class FilesUtil {
      * fileName which <i>is equals combined prefixImageName.</i>
      * <p>
      * <b>Else if value</b> of element in list is <b>is not empty</b> => "32" or "33", or "91", then it told that in destination dir exist file with this unique fragment name
+     * <p>
+     * {@code Also you can use pattern} : using next signature: <b> {id} </b> <br>
+	 *  there `{` is start pattern. `}` is end, `id` - is unique identified filename. <br>
+     *  For example: file name: korena-fit-1.png -> then that found this file you can specify patternfilename: korena-fit-{id} <p>
+     *  If you don't use pattern that will be founded anything file which matched with patternFileName with start position
+     *
+     *
+	 *
      */
-    public static Set<String> foundUniqueFragmentFilesInDir(@NonNull Path destinationDir, Supplier<String> supplierFormatPrefix) {
-        String prefixName = supplierFormatPrefix.get();
-        File[] files = destinationDir.toFile().listFiles(pathname -> {
-            System.out.println(pathname.getName());
+    public static Set<String> foundUniqueFragmentFilesInDir(@NonNull Path destinationDir, Supplier<String> patternFileName) {
+		String signatureStart = "{", signatureEnd = "}", signatureId = "id";
+        String prefixNamePattern = patternFileName.get();
 
-            return pathname.getName().startsWith(prefixName);
-        });
-        if (files == null) files = new File[0];
-        return Arrays.stream(files).map(File::getName)
-                .map(fileName -> {
-                    String extension = FilesUtil.getExtensionWithPoint(fileName);
-                    int indexStart = prefixName.length(); // is pattern;
-                    int indexEnd = fileName.lastIndexOf(extension);
-                    String uniqueNameTip = fileName.substring(indexStart, indexEnd);
-                    return uniqueNameTip.trim();
-                }).collect(Collectors.toSet());
+
+        // if signature don't specified
+        if(!prefixNamePattern.contains(signatureStart) || !prefixNamePattern.contains(signatureEnd)) {
+            File[] files = destinationDir.toFile().listFiles(pathname -> {
+                System.out.println(pathname.getName());
+
+                return pathname.getName().startsWith(prefixNamePattern);
+            });
+            if (files == null) files = new File[0];
+            return Arrays.stream(files).map(File::getName)
+                    .map(fileName -> {
+                        String extension = FilesUtil.getExtensionWithPoint(fileName);
+                        int indexStart = prefixNamePattern.length(); // is pattern;
+                        int indexEnd = fileName.lastIndexOf(extension);
+                        String uniqueNameTip = fileName.substring(indexStart, indexEnd);
+                        return uniqueNameTip.trim();
+                    }).collect(Collectors.toSet());
+        } else {// if signature specified
+            Pattern pattern = Pattern.compile(".?\\{([iI][dD])}.?");
+            Matcher matcher = pattern.matcher(prefixNamePattern);
+            String[] commonFileName = new String[] {"", ""};
+            if(matcher.find()) {
+                int startIndexId = matcher.start(1);
+                int endIndexId = matcher.end(1);
+                commonFileName[0]= prefixNamePattern.substring()
+            }
+            File[] files = destinationDir.toFile().listFiles(pathname -> {
+
+                return pathname.getName().matches();
+            });
+            /*
+            return Arrays.stream(files).filter((file -> {
+                file.getName().
+                return true;
+            })).collect(Collectors.toSet());*/
+        }
+
     }
 
     public static Supplier<String> formatPrefixForFileImage(@NonNull String startPrefix, int prefixPartImageWidth, int prefixPartImageHeight) {
@@ -295,7 +329,7 @@ public class FilesUtil {
     }
 
     public static Supplier<String> formatPrefixForFile(@NonNull String startPrefix) {
-        return () -> combinePrefixes("%s", startPrefix, startPrefix);
+        return () -> combinePrefixes("%s", startPrefix);
     }
 
     public static String combinePrefixes(String format, Object... args) {

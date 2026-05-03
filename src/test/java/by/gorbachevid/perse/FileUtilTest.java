@@ -1,7 +1,5 @@
 package by.gorbachevid.perse;
 
-import by.gorbachevid.perse.resbndl.Readable;
-import by.gorbachevid.perse.resbndl.Writable;
 import by.gorbachevid.perse.resbndl.impl.PropertiesManagerBase;
 import by.gorbachevid.perse.util.FilesUtil;
 import org.junit.jupiter.api.Assertions;
@@ -9,6 +7,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
+import java.util.function.Supplier;
 
 public class FileUtilTest {
 	static PropertiesManagerBase properties;
@@ -107,5 +106,17 @@ public class FileUtilTest {
 		Assertions.assertEquals(4, properties.remove(
 				"app.int", "app.str", "app.userhome", "app.str2", "NOFINT KEY"));
 
+	}
+
+	@Test
+	public void testUniqueName() {
+		String fileName = FilesUtil.receiveUniqueFileNameInDir(Path.of("testDir"), new Supplier<String>() {
+			@Override
+			public String get() {
+				return "file-any-name{-uniqueId}";
+			}
+		}, ".txt");
+
+		System.out.println("Result: " + fileName);
 	}
 }
